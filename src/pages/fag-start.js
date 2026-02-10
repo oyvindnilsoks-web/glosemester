@@ -238,11 +238,18 @@ export class FagStart {
      * Start Lærer mode
      * @param {string} fagType - Fag type
      */
-    static startLarer(fagType) {
+    static async startLarer(fagType) {
         console.log(`Starting Lærer for ${fagType}`);
 
-        // For now, show login required message
-        alert('Lærerfunksjonalitet kommer snart! 🚧\n\nDu vil kunne:\n- Lage egne prøver\n- Se elevresultater\n- Dele med QR-kode');
+        // Load and initialize teacher module
+        if (!window.MesterSuite.moduler.teacher) {
+            console.log('👩‍🏫 Loading Teacher module...');
+            const { teacherModule } = await import('../features/teacher/teacher-module.js');
+            window.MesterSuite.moduler.teacher = teacherModule;
+            await teacherModule.init();
+        } else {
+            window.MesterSuite.moduler.teacher.renderDashboard();
+        }
     }
 }
 
