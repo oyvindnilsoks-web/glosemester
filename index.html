@@ -497,12 +497,12 @@
                         🔊
                     </button>
                     <p style="font-size:14px; color:#666; margin-bottom:15px;">Trykk for å høre ordet igjen</p>
-                    <div style="display:flex; gap:10px; align-items:stretch;">
+                    <div style="display:flex; flex-direction:column; gap:12px;">
                         <input type="text" id="norsk-diktat-input" placeholder="Skriv det du hører..."
                             autocomplete="off"
-                            style="flex:1; padding:14px 16px; font-size:18px; border:2px solid #ddd; border-radius:10px; min-height:50px;">
+                            style="width:100%; padding:16px 18px; font-size:20px; border:2px solid #ddd; border-radius:12px; min-height:56px; box-sizing:border-box;">
                         <button class="btn-primary" onclick="sjekkNorskSvar()"
-                            style="padding:14px 24px; font-size:16px; white-space:nowrap;">Svar</button>
+                            style="padding:16px 24px; font-size:18px;">Svar</button>
                     </div>
                 </div>
 
@@ -512,11 +512,11 @@
 
                 <!-- Skriving-modus -->
                 <div id="norsk-input-container" style="display:none;">
-                    <div style="display:flex; gap:10px; align-items:stretch;">
+                    <div style="display:flex; flex-direction:column; gap:12px;">
                         <input type="text" id="norsk-svar-input" placeholder="Skriv svaret..." autocomplete="off"
-                            style="flex:1; padding:14px 16px; font-size:18px; border:2px solid #ddd; border-radius:10px; min-height:50px;">
+                            style="width:100%; padding:16px 18px; font-size:20px; border:2px solid #ddd; border-radius:12px; min-height:56px; box-sizing:border-box;">
                         <button class="btn-primary" onclick="sjekkNorskSvar()"
-                            style="padding:14px 24px; font-size:16px; white-space:nowrap;">Svar</button>
+                            style="padding:16px 24px; font-size:18px;">Svar</button>
                     </div>
                 </div>
 
