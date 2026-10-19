@@ -526,7 +526,8 @@ window.visResultater = async function(proveId, tittel) {
         // Hent resultater fra Firestore
         const q = query(
             collection(db, "resultater"),
-            where("prove_id", "==", proveId)
+            where("prove_id", "==", proveId),
+            where("prove_eier", "==", window.currentUser?.uid ?? "")
         );
 
         const querySnapshot = await getDocs(q);
@@ -910,7 +911,8 @@ window.eksporterTilExcel = async function(proveId, tittel) {
         
         const q = query(
             collection(db, "resultater"),
-            where("prove_id", "==", proveId)
+            where("prove_id", "==", proveId),
+            where("prove_eier", "==", window.currentUser?.uid ?? "")
         );
         
         const querySnapshot = await getDocs(q);
@@ -1017,7 +1019,8 @@ window.slettProve = async function(proveId) {
         try {
             const resultaterQuery = query(
                 collection(db, "resultater"),
-                where("prove_id", "==", proveId)
+                where("prove_id", "==", proveId),
+            where("prove_eier", "==", window.currentUser?.uid ?? "")
             );
             const resultaterSnapshot = await getDocs(resultaterQuery);
             const slettPromises = [];

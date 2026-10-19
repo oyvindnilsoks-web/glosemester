@@ -499,42 +499,29 @@ window.aktiverKampanjekode = async function() {
         return;
     }
     
-    const kampanjekoder = {
-        'BETA2026': { type: 'premium', dager: 90, beskrivelse: 'Beta-testkode (90 dager)' },
-        'LANSERING': { type: 'premium', dager: 30, beskrivelse: 'Lanseringskode (30 dager)' },
-        'TEST7': { type: 'premium', dager: 7, beskrivelse: 'Testkode (7 dager)' },
-        'SKOLE2026': { type: 'skolepakke', dager: 365, beskrivelse: 'Skolepakke (365 dager)' },
-        'SKOLEPILOT': { type: 'skolepakke', dager: 180, beskrivelse: 'Skolepilot (180 dager)' },
-        'SKOLETEST': { type: 'skolepakke', dager: 30, beskrivelse: 'Skoletest (30 dager)' }
-    };
-    
-    const kampanje = kampanjekoder[kode];
-    
-    if(!kampanje) {
-        alert('Ugyldig kampanjekode: ' + kode);
-        kodeElement.value = '';
-        return;
-    }
-    
     if(!window.currentUser || !window.currentUser.uid) {
         alert('Du må være innlogget for å aktivere kampanjekode');
         return;
     }
-    
+
     try {
-        const { db, doc, updateDoc, serverTimestamp } = await import('./features/firebase.js');
-        const utloperDato = new Date();
-        utloperDato.setDate(utloperDato.getDate() + kampanje.dager);
-        
-        const userRef = doc(db, 'users', window.currentUser.uid);
-        await updateDoc(userRef, {
-            'abonnement.type': kampanje.type,
-            'abonnement.status': 'active',
-            'abonnement.utloper': utloperDato,
-            'abonnement.kampanjekode': kode,
-            'abonnement.sist_oppdatert': serverTimestamp()
+        // Rolle/abonnement kan ikke skrives fra klienten – aktivering skjer server-side
+        const { auth } = await import('./features/firebase.js');
+        const idToken = await auth.currentUser.getIdToken();
+        const res = await fetch('/.netlify/functions/activate-campaign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
+            body: JSON.stringify({ kode })
         });
-        
+        const kampanje = await res.json();
+
+        if (res.status === 404) {
+            alert('Ugyldig kampanjekode: ' + kode);
+            kodeElement.value = '';
+            return;
+        }
+        if (!res.ok) throw new Error(kampanje.error || res.status);
+
         alert(`✅ Kampanjekode aktivert!\n\n${kampanje.beskrivelse}\n\nDu har nå ${kampanje.type.toUpperCase()}-tilgang i ${kampanje.dager} dager.`);
         kodeElement.value = '';
         setTimeout(() => { window.location.reload(); }, 2000);

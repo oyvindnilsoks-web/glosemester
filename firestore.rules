@@ -10,6 +10,21 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.rolle == 'admin';
     }
 
+    // Felter klienten aldri skal kunne skrive selv (rolle og abonnement
+    // settes kun av Admin SDK: Netlify-funksjoner, eller av admin).
+    function protectedUserKeysUntouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['rolle', 'abonnement', 'subscription']);
+    }
+
+    function validNewUser() {
+      let d = request.resource.data;
+      return d.get('rolle', 'laerer') == 'laerer'
+          && !('subscription' in d)
+          && (!('abonnement' in d)
+              || (d.abonnement.get('status', 'free') == 'free' && !('type' in d.abonnement)));
+    }
+
     // ============================================
     // MESTER SUITE - MULTI-FAG STØTTE
     // ============================================
@@ -64,37 +79,63 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     
-    // Users - admin kan lese/skrive alle
+    // Users - eier kan lese/skrive egne ikke-beskyttede felter. Admin kan alt.
     match /users/{userId} {
-      allow read: if request.auth != null && 
+      allow read: if request.auth != null &&
                      (request.auth.uid == userId || isAdmin());
-      allow write: if request.auth != null && 
-                      (request.auth.uid == userId || isAdmin());
+      allow create: if request.auth != null &&
+                       ((request.auth.uid == userId && validNewUser()) || isAdmin());
+      allow update: if request.auth != null &&
+                       ((request.auth.uid == userId && protectedUserKeysUntouched()) || isAdmin());
+      allow delete: if request.auth != null &&
+                       (request.auth.uid == userId || isAdmin());
     }
-    
+
     // Prøver - støtter multi-fag (gloser, matte, norsk)
-    // Les: Alle kan lese (elever er ikke innlogget, skanner QR-kode)
+    // get: Alle kan hente en enkelt prøve (elever er ikke innlogget, de bruker prøvekoden som dokument-ID)
+    // list: Kun eier (eller admin) – prøver kan ikke listes av andre
     // Skriv: Kun innloggede lærere
     match /prover/{proveId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null &&
-                              (resource.data.opprettet_av == request.auth.uid || isAdmin());
+      allow get: if true;
+      allow list: if request.auth != null &&
+                     (resource.data.opprettet_av == request.auth.uid || isAdmin());
+      allow create: if request.auth != null &&
+                       request.resource.data.opprettet_av == request.auth.uid;
+      // Elever (anonyme) kan kun øke antall_gjennomforinger med 1
+      allow update: if (request.auth != null &&
+                        (resource.data.opprettet_av == request.auth.uid || isAdmin()))
+                    || (request.resource.data.diff(resource.data).affectedKeys()
+                          .hasOnly(['antall_gjennomforinger'])
+                        && request.resource.data.antall_gjennomforinger
+                           == resource.data.get('antall_gjennomforinger', 0) + 1);
+      allow delete: if request.auth != null &&
+                       (resource.data.opprettet_av == request.auth.uid || isAdmin());
     }
 
     // Resultater - støtter multi-fag
-    // Alle resultater har nå 'prove_type' felt
+    // Opprettes anonymt av elever (valideres), leses kun av prøveeier/eleven selv/admin
     match /resultater/{resultatId} {
-      allow read: if request.auth != null;
-      allow create: if true;
+      allow read: if request.auth != null &&
+                     (resource.data.get('prove_eier', '') == request.auth.uid
+                      || resource.data.get('elev_id', '') == request.auth.uid
+                      || resource.data.get('bruker_id', '') == request.auth.uid
+                      || isAdmin());
+      allow create: if request.resource.data.keys().hasAll(['prove_id', 'poengsum', 'maks_poeng'])
+                    && request.resource.data.prove_id is string
+                    && request.resource.data.poengsum is number
+                    && request.resource.data.maks_poeng is number
+                    && request.resource.data.poengsum >= 0
+                    && request.resource.data.poengsum <= request.resource.data.maks_poeng
+                    && request.resource.data.maks_poeng <= 500;
       allow update, delete: if request.auth != null &&
                               (resource.data.prove_eier == request.auth.uid || isAdmin());
     }
-    
+
     // School inquiries (Skolepakke-forespørsler)
     match /school_inquiries/{inquiryId} {
+      // Opprettes kun av Netlify-funksjonen (Admin SDK) – ikke direkte fra klient
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if false;
       allow update, delete: if isAdmin();
     }
     
@@ -102,7 +143,8 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read: if request.auth != null && 
                      (resource.data.userId == request.auth.uid || isAdmin());
-      allow create: if request.auth != null;
+      // Opprettes kun av Netlify-funksjonen (Admin SDK) – ikke direkte fra klient
+      allow create: if false;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

@@ -88,7 +88,8 @@ async function hentProveStatistikk(proveId) {
     try {
         const resultaterQuery = query(
             collection(db, "resultater"),
-            where("prove_id", "==", proveId)
+            where("prove_id", "==", proveId),
+            where("prove_eier", "==", window.currentUser?.uid ?? "")
         );
 
         const snapshot = await getDocs(resultaterQuery);
