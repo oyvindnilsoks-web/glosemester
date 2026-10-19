@@ -6,8 +6,9 @@ import { cardsData } from '../data/cardsData.js';
 import { getSamling } from '../core/storage.js';
 import { visStortKort, visFeilMelding } from './kort-display.js';
 import { spillLyd } from '../ui/helpers.js';
+import { erAdmin } from '../core/auth-helpers.js';
 
-export function visGalleri() {
+export async function visGalleri() {
     if (!cardsData) {
         console.error("cardsData er undefined");
         return;
@@ -24,7 +25,10 @@ export function visGalleri() {
     container.innerHTML = '';
 
     const mineKort = getSamling();
-    const eideIder = new Set(mineKort.map(k => k.id));
+    // Admin (rolle === 'admin' i Firestore) ser alle kort opplåst, for å kunne vise frem galleriet.
+    // Kun visning – påvirker ikke samlingen som lagres.
+    const visAlle = await erAdmin();
+    const eideIder = new Set(visAlle ? cardsData.map(k => k.id) : mineKort.map(k => k.id));
 
     try {
         cardsData.forEach((kort) => {
